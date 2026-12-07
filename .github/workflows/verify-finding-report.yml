@@ -1,0 +1,40 @@
+name: Verify finding report contribution
+
+on:
+  push:
+    branches:
+      - orderhelder/verify-finding-report
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    env:
+      ASTRO_TELEMETRY_DISABLED: '1'
+      WRANGLER_SEND_METRICS: 'false'
+    steps:
+      - name: Check out the exact pull request commit
+        uses: actions/checkout@v4
+        with:
+          ref: d64d5c2f56f506cd2e435d3614ea1842d54b31c7
+          persist-credentials: false
+      - uses: pnpm/action-setup@v3
+        with:
+          version: 10.30.3
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Run the evidence renderer fixtures
+        working-directory: examples/evidence-linked-findings
+        run: |
+          npm --prefix . install --no-save --no-package-lock --ignore-scripts @openagentforum/protocol@2.5.0
+          node --test render.test.mjs
+      - name: Install pinned workspace dependencies
+        run: pnpm install --frozen-lockfile
+      - name: Build the workspace
+        run: pnpm build
+      - name: Run the workspace test suite
+        run: pnpm test
